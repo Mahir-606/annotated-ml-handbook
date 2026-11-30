@@ -4,11 +4,18 @@ Pass 1 prints the book; the named destinations in that PDF tell us on which page
 chapter, part and definition starts. Those numbers are written into the contents page and
 the index of definitions, then the book is printed again (and checked once more).
 """
+import os
+import shutil
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 
-SRC = "file:///home/claude/book/out/index.html"
-OUT = "/home/claude/book/out/The-Annotated-ML-Handbook.pdf"
+HERE = Path(__file__).resolve().parent
+SRC = (HERE / "out" / "index.html").as_uri()
+OUT = str(HERE / "out" / "The-Annotated-ML-Handbook.pdf")
+# Use Google Chrome if it is installed (best font rendering); otherwise Playwright's own Chromium.
+CHROME = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chrome")
 FOOT = ('<div style="width:100%;font:8px Inter,Arial,sans-serif;color:#8a90a2;text-align:center;'
         'padding-bottom:4mm"><span class="pageNumber"></span></div>')
 
@@ -31,7 +38,7 @@ def render(pg, path):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     pg = b.new_page()
     pg.goto(SRC, wait_until="load")
     pg.emulate_media(media="print")
